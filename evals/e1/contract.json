@@ -1,11 +1,13 @@
 {
   "baseline": {
-    "revision": "pinned-at-experiment-start",
-    "skill": "baseline"
+    "path": "skills/working/grilling-baseline.md",
+    "revision": "a146842ed93ca43d833550fa9adf02e58cb63c83fea9d4b4522995b82242d4e2",
+    "skill": "grilling"
   },
   "candidate": {
-    "revision": "pinned-at-experiment-start",
-    "skill": "candidate"
+    "path": "skills/working/grilling-candidate.md",
+    "revision": "444d36bd9937afddd8ed188d41807620dffba3926d59549abea5cd3289fc02bc",
+    "skill": "grilling"
   },
   "development_cases": [
     "evals/e1/development-case.jsonl"
@@ -42,6 +44,40 @@
       "note": "the 2026-12-11 context-exhaustion incidents; the real request carried accumulated tool-result context to 262143 tokens",
       "outcome": "failure",
       "source": "ledger/incidents.jsonl"
+    },
+    {
+      "baseline": {
+        "outcomes": [
+          "completion",
+          "completion",
+          "completion"
+        ],
+        "prompt_tokens": [
+          13204,
+          13204,
+          13204
+        ],
+        "revision": "a146842ed93ca43d833550fa9adf02e58cb63c83fea9d4b4522995b82242d4e2",
+        "skill": "grilling",
+        "trials": 3
+      },
+      "candidate": {
+        "outcomes": [
+          "completion",
+          "completion",
+          "completion"
+        ],
+        "prompt_tokens": [
+          13242,
+          13242,
+          13242
+        ],
+        "revision": "444d36bd9937afddd8ed188d41807620dffba3926d59549abea5cd3289fc02bc",
+        "skill": "grilling",
+        "trials": 3
+      },
+      "kind": "skill_comparison",
+      "note": "The candidate adds a context-bounding instruction (38 more prompt tokens). Both arms complete deterministically; the skill instruction does not change the prompt size because the prompt is the transcript, not the skill."
     }
   ],
   "holdout_cases": [],
@@ -52,7 +88,7 @@
   "success_criteria": [
     "the replayed turn completes without a context-window error"
   ],
-  "trials": 1,
+  "trials": 3,
   "verdict": "inconclusive",
-  "verdict_reason": "The regression criterion compares outcomes across different prompts: the recorded failure came from a request whose accumulated context reached 262143 tokens (tool results included); the E1 text-only replay carries 12741 prompt tokens and completes. The experiment does not reproduce the failure, so the criterion is not met and the verdict is inconclusive."
+  "verdict_reason": "The E1 replay of the text transcript slice completes in both arms (baseline 13204, candidate 13242 prompt tokens). The recorded 2026-12-11 failure came from a request carrying accumulated tool-result context to 262143 tokens, which the E1 text-only slice does not reproduce; the regression criterion compares outcomes across different prompts, so it is not met and the verdict is inconclusive. The candidate skill revision adds a context-bounding instruction; it does not reduce the prompt because the prompt is the transcript, not the skill."
 }

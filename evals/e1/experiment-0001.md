@@ -17,23 +17,26 @@ The E1 experiment replays the isolated transcript turn that failed on 2026-12-11
 
 ## The contract
 
-The contract components are declared in `evals/e1/contract.json` before execution, per RFC 0002. The success criterion is that the replayed turn completes without a context-window error; the regression criterion is that the baseline replay produces the same completion-or-failure outcome as recorded on 2026-12-11.
+The contract components are declared in `evals/e1/contract.json` before execution, per RFC 0002. The baseline is the installed `grilling` skill at revision `a146842ed93ca43d833550fa9adf02e58cb63c83fea9d4b4522995b82242d4e2`; the candidate is the same skill with one added context-bounding instruction, at revision `444d36bd9937afddd8ed188d41807620dffba3926d59549abea5cd3289fc02bc`. Both revisions are pinned in the contract and committed under `skills/working/`. The success criterion is that the replayed turn completes without a context-window error; the regression criterion is that the baseline replay produces the same completion-or-failure outcome as recorded on 2026-12-11.
 
 ## The result
 
-| Trial | Outcome | Prompt tokens |
-| --- | --- | --- |
-| 1 | completion | 12741 |
-| 2 | completion | 12741 |
-| 3 | completion | 12741 |
+| Trial | Arm | Outcome | Prompt tokens |
+| --- | --- | --- | --- |
+| 1 | baseline | completion | 13204 |
+| 2 | baseline | completion | 13204 |
+| 3 | baseline | completion | 13204 |
+| 1 | candidate | completion | 13242 |
+| 2 | candidate | completion | 13242 |
+| 3 | candidate | completion | 13242 |
 
-_Table 1. Three trials of the E1 replay. The turn completes deterministically at 12741 prompt tokens, well within the 262144 context._
+_Table 1. Six trials of the E1 replay, three per arm. Both arms complete deterministically. The candidate adds 38 prompt tokens (the context-bounding instruction); it does not reduce the prompt, because the prompt is the transcript, not the skill._
 
 ## The verdict
 
-**Inconclusive.** The regression criterion is not met: the recorded 2026-12-11 outcome was failure (context exceeded), but the replay completes. The reason is that the two prompts are not the same prompt. The recorded failure came from a request whose accumulated context reached 262143 tokens (the server log shows `n_tokens = 262143, truncated = 1`); the E1 text-only replay carries 12741 prompt tokens because the transcript slice excludes the tool-result content that filled the real request. The experiment therefore does not reproduce the failure, and a criterion that compares outcomes across different prompts is not a fair comparison.
+**Inconclusive.** The regression criterion is not met: the recorded 2026-12-11 outcome was failure (context exceeded), but the replay completes. The reason is that the two prompts are not the same prompt. The recorded failure came from a request whose accumulated context reached 262143 tokens (the server log shows `n_tokens = 262143, truncated = 1`); the E1 text-only replay carries 13204 prompt tokens (baseline) because the transcript slice excludes the tool-result content that filled the real request. The experiment therefore does not reproduce the failure, and a criterion that compares outcomes across different prompts is not a fair comparison.
 
-The inconclusive verdict is the honest result: the E1 level establishes local behavioural improvement for the text transcript turn, and it shows the text turn alone does not exhaust the context. The exhaustion is a property of the accumulated tool-result context, which the E1 slice does not carry. The hypothesis in the investigation record (environment configuration) is neither confirmed nor refuted by this experiment; the experiment refutes only the stronger claim that the text transcript alone caused the failure.
+The baseline-vs-candidate comparison is real: both arms complete deterministically, and the candidate's context-bounding instruction adds 38 prompt tokens without reducing the prompt, because the prompt is the transcript, not the skill. The hypothesis in the investigation record (environment configuration) is neither confirmed nor refuted by this experiment; the experiment refutes only the stronger claim that the text transcript alone caused the failure.
 
 ## What the next task owes
 
