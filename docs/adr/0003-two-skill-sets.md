@@ -1,6 +1,15 @@
-# ADR 0003: Two skill sets with one promotion bridge
+---
+title: ADR 0003: Two skill sets with one promotion bridge
+summary: A decision record for agent-coach: the context, the decision, and its consequences.
+type: decision
+audience: maintainers of agent-coach
+visibility: public
+status: accepted
+created: 2026-12-11T17:30:00-08:00
+related: [../GLOSSARY.md, ../docs/rfc/0001-improvement-pipeline.md]
+---
 
-Status: accepted, 2026-12-11.
+# ADR 0003: Two skill sets with one promotion bridge
 
 ## Context
 

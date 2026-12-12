@@ -1,6 +1,18 @@
-# Agent-coach RFC 0001: The Improvement Pipeline
+---
+title: Agent-coach RFC 0001: The improvement pipeline
+summary: The architecture of agent-coach: evidence sources, the five-layer pipeline, storage, taxonomy, and the first build target.
+type: explanation
+audience: the person who runs this system, and any agent asked to extend it
+visibility: public
+status: draft
+created: 2026-12-11T17:30:00-08:00
+updated: 2026-12-12T00:00:00-08:00
+related: [../GLOSSARY.md, 0002-evaluation-contract.md, ../adr/0001-files-canonical-sqlite-derived.md]
+---
 
-Status: draft for human review, revised after Feedback A and B, 2026-12-11. Author: agent-coach design sessions. Readers: the person who runs this system, and any agent asked to extend it.
+# Agent-coach RFC 0001: The improvement pipeline
+
+This RFC fixes the architecture agreed across five grilling rounds and four external feedback rounds.
 
 ## 1. Purpose and scope
 
@@ -95,6 +107,8 @@ An observation establishes none of its causes. An exhausted output budget might 
 | Experiment | A modification compared against a pinned baseline under the RFC 0002 contract |
 | Validated lesson | An outcome that met pre-declared criteria |
 
+_Table 4. The four-stage chain from observation to validated lesson. Only the last stage may change a skill._
+
 A validated conclusion may improve a skill, or it may produce a configuration change, a tooling fix, a task-decomposition strategy, or a model-selection recommendation. The system must be able to conclude that the agent was right and its environment was wrong; otherwise skills accumulate instructions compensating for defects elsewhere in the stack.
 
 ## 8. Review cadence
@@ -113,6 +127,8 @@ The first milestone is defined by what it must prove, not by what it builds. The
 | 04 Demonstrate | Establish that the improvement generalises without unacceptable regressions |
 | 05 Promote | Record an explicit promotion and observe the resulting behaviour |
 | 06 Automate | Automate the steps that proved useful, including capture infrastructure where justified |
+
+_Table 5. The milestone sequence. The loop is proven before it is mechanised._
 
 No elaborate proxy, virtualisation, event-driven orchestration or autonomous review machinery is required to demonstrate the first successful improvement.
 
