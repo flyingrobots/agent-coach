@@ -56,6 +56,29 @@ def make_crush_db(path):
 
 
 class TestIdempotenceScenarios:
+    def test_write_failure_does_not_pollute_dedup_set(self, ledger_path, sample_observation, monkeypatch):
+        """F-1: a failed write must not mark the observation as recorded.
+
+        If the file write fails (e.g. ENOSPC), the in-memory dedup set must not
+        have swallowed the observation: a retry in the same process must still
+        be able to write it.
+        """
+        ledger = Ledger(ledger_path)
+        real_open = open
+
+        def failing_open(path, mode="r", **kwargs):
+            if "a" in mode:
+                raise OSError(28, "No space left on device")
+            return real_open(path, mode, **kwargs)
+
+        monkeypatch.setattr("builtins.open", failing_open)
+        with pytest.raises(OSError):
+            ledger.append(sample_observation)
+        monkeypatch.undo()
+        # Retry after the failure: the observation must still be writable.
+        assert ledger.append(sample_observation) is True
+        assert len(Ledger(ledger_path).records()) == 1
+
     def test_ingest_same_source_twice_no_duplicates(self, ledger_path, sample_observation):
         """Acceptance: ingesting the same source twice produces no duplicate observations."""
         ledger = Ledger(ledger_path)

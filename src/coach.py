@@ -17,6 +17,7 @@ def main(argv=None):
     parser.add_argument("--crush-db", action="append", default=[], help="client transcript database (repeatable)")
     parser.add_argument("--server-log", action="append", default=[], help="LM Studio server log file (repeatable)")
     parser.add_argument("--report", action="store_true", help="print an exposure report to stdout")
+    parser.add_argument("--exposure-out", default=None, help="path to retain the exposure report as JSON")
     args = parser.parse_args(argv)
 
     ledger = Ledger(args.ledger)
@@ -30,6 +31,13 @@ def main(argv=None):
         exposure = ingest_server_log(log_path, source_id, ledger)
         report[source_id] = exposure.to_payload()
 
+    if args.exposure_out:
+        parent = os.path.dirname(args.exposure_out)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(args.exposure_out, "w", encoding="utf-8") as handle:
+            json.dump(report, handle, indent=2, sort_keys=True)
+            handle.write("\n")
     if args.report:
         print(json.dumps(report, indent=2, sort_keys=True))
     return 0

@@ -12,6 +12,7 @@ import os
 import sqlite3
 from dataclasses import dataclass
 from typing import Iterator, List, Optional
+from urllib.parse import quote
 
 from ledger import Observation, observation_identity
 
@@ -30,7 +31,7 @@ def read_crush_messages(db_path: str, after_rowid: int = 0) -> Iterator[dict]:
     The database is opened with a read-only URI; the caller's file is never
     modified. Rows are yielded in rowid order so a cursor can resume.
     """
-    uri = f"file:{db_path}?mode=ro"
+    uri = "file:" + quote(db_path, safe="/") + "?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
     try:
         cur = conn.execute(

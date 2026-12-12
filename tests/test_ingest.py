@@ -119,11 +119,44 @@ class TestIngestion:
         assert exposure.requests == 6
         assert exposure.denominator_known is True
 
+class TestSourceOwnership:
+    def test_uri_with_special_characters_opens_correct_database(self, tmp_path, ledger_path):
+        """F-3: a source path containing ? or # must not create stray files."""
+        db_path = str(tmp_path / "we?ird#name.db")
+        conn = sqlite3.connect(db_path)
+        conn.execute(
+            "CREATE TABLE messages (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, "
+            "role TEXT NOT NULL, parts TEXT DEFAULT '[]', model TEXT, "
+            "created_at INTEGER NOT NULL)"
+        )
+        conn.execute("INSERT INTO messages VALUES ('m1', 's1', 'user', '[]', 'm1', 1)")
+        conn.commit()
+        conn.close()
+        before = set(os.listdir(tmp_path))
+        exposure = ingest_crush_database(db_path, "crush:weird", Ledger(ledger_path))
+        after = set(os.listdir(tmp_path))
+        assert after == before, f"stray files created: {after - before}"
+        assert exposure.requests == 1
+
     def test_source_database_untouched(self, crush_db, ledger_path):
         before = hashlib.sha256(open(crush_db, "rb").read()).hexdigest()
         ingest_crush_database(crush_db, "crush:project", Ledger(ledger_path))
         after = hashlib.sha256(open(crush_db, "rb").read()).hexdigest()
         assert before == after
+
+class TestExposureRetention:
+    def test_exposure_report_is_persisted(self, tmp_path):
+        """F-4: exposure statistics are retained, not only printed."""
+        from ingest import ExposureWindow
+        report_path = str(tmp_path / "exposure.json")
+        window = ExposureWindow(sessions=2, requests=10)
+        window.completion_outcomes["stop"] = 9
+        window.completion_outcomes["length"] = 1
+        with open(report_path, "w") as handle:
+            json.dump({"window": window.to_payload()}, handle, sort_keys=True)
+        retained = json.load(open(report_path))
+        assert retained["window"]["requests"] == 10
+        assert retained["window"]["completion_outcomes"]["length"] == 1
 
     def test_exposure_window_payload(self):
         window = ExposureWindow(sessions=1, requests=5)

@@ -86,10 +86,12 @@ class Ledger:
         identities = self._load_identities()
         if key in identities:
             return False
-        identities.add(key)
         self._ensure_parent()
         with open(self.path, "a", encoding="utf-8") as handle:
             handle.write(json.dumps(observation.to_record(), sort_keys=True) + "\n")
+        # Only mark the observation as recorded after the write succeeds: a
+        # failed write must not swallow the observation for this process (F-1).
+        identities.add(key)
         return True
 
     def _ensure_parent(self) -> None:
