@@ -24,6 +24,74 @@ TAXONOMY_V2 = "taxonomy@v2"
 # v1 machine-defined incident classes (RFC 0001 §6).
 MACHINE_CLASSES = ("output-budget-exhaustion", "request-failure", "client-abort")
 
+# The header line that opens a multi-line JSON completion body in an LM
+# Studio server log. The body spans the rest of the header line and the
+# following lines until its braces balance.
+_BODY_HEADER = "Generated packet: "
+
+
+def _scan_json_body(lines: List[str], start: int) -> Optional[str]:
+    """Return the JSON body text opening at lines[start], or None.
+
+    The body starts at the first '{' on the header line and ends when the
+    braces balance, tracked with a string-aware scanner so braces inside
+    string values do not count. A body that never balances (a log truncated
+    mid-record) returns None: truncated bodies become unknown, never
+    misclassified (issue #12 risk note).
+    """
+    header = lines[start]
+    brace_idx = header.find("{")
+    if brace_idx < 0:
+        return None
+    depth = 0
+    in_string = False
+    escaped = False
+    text: List[str] = []
+    index = start
+    while index < len(lines):
+        line = lines[index]
+        for char in line:
+            if escaped:
+                escaped = False
+                continue
+            if char == "\\":
+                escaped = True
+                continue
+            if char == '"':
+                in_string = not in_string
+                continue
+            if in_string:
+                continue
+            if char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+        if index == start:
+            text.append(line[brace_idx:])
+        else:
+            text.append(line)
+        if depth == 0:
+            return "".join(text)
+        index += 1
+    return None
+
+
+def _finish_reasons(body: str) -> List[Optional[str]]:
+    """Extract each choice's finish_reason from a completion body, or [] on failure.
+
+    A body that fails to parse yields no finish reasons: an unparseable body
+    is unknown, never a false incident.
+    """
+    try:
+        parsed = json.loads(body)
+    except json.JSONDecodeError:
+        return []
+    reasons: List[Optional[str]] = []
+    for choice in parsed.get("choices", []) or []:
+        if isinstance(choice, dict):
+            reasons.append(choice.get("finish_reason"))
+    return reasons
+
 
 @dataclass
 class ExposureWindow:
@@ -100,31 +168,65 @@ def ingest_server_log(log_path: str, source_id: str, ledger: Ledger) -> Exposure
     The log is read line by line; malformed lines become unknown-level events
     rather than being dropped. Exposure counts what the log can prove; anything
     it cannot prove stays unknown.
+
+    A second, body-aware pass reads the multi-line JSON completion bodies the
+    line parser cannot see, so a completion record carrying
+    `finish_reason: "length"` becomes an output-budget-exhaustion incident
+    (flyingrobots/agent-coach#12). The line parser stays as-is; the body pass
+    is additive.
     """
     exposure = ExposureWindow()
     exposure.denominator_known = False
     with open(log_path, "r", encoding="utf-8", errors="replace") as handle:
-        for lineno, line in enumerate(handle, start=1):
-            event = parse_server_log_line(line)
-            if event is None:
-                continue
-            exposure.requests += 1
-            model = event.get("model")
-            if model:
-                exposure.models[model] = exposure.models.get(model, 0) + 1
-            klass = classify_server_log_event(event)
-            if klass:
-                exposure.completion_outcomes[klass] = (
-                    exposure.completion_outcomes.get(klass, 0) + 1
-                )
-                observation = Observation(
-                    source_id=source_id,
-                    locator=f"{os.path.basename(log_path)}:line:{lineno}",
-                    kind="incident",
-                    taxonomy=TAXONOMY_V2,
-                    correlation_quality="approximate",
-                    payload={"class": klass, "event": event},
-                )
-                ledger.append(observation)
+        lines = handle.readlines()
+    for lineno, line in enumerate(lines, start=1):
+        event = parse_server_log_line(line)
+        if event is None:
+            continue
+        exposure.requests += 1
+        model = event.get("model")
+        if model:
+            exposure.models[model] = exposure.models.get(model, 0) + 1
+        klass = classify_server_log_event(event)
+        if klass:
+            exposure.completion_outcomes[klass] = (
+                exposure.completion_outcomes.get(klass, 0) + 1
+            )
+            observation = Observation(
+                source_id=source_id,
+                locator=f"{os.path.basename(log_path)}:line:{lineno}",
+                kind="incident",
+                taxonomy=TAXONOMY_V2,
+                correlation_quality="approximate",
+                payload={"class": klass, "event": event},
+            )
+            ledger.append(observation)
+    # Body-aware pass: multi-line JSON completion bodies.
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if _BODY_HEADER in line:
+            body = _scan_json_body(lines, index)
+            if body is not None:
+                for reason in _finish_reasons(body):
+                    if reason == "length":
+                        exposure.completion_outcomes["output-budget-exhaustion"] = (
+                            exposure.completion_outcomes.get("output-budget-exhaustion", 0) + 1
+                        )
+                        observation = Observation(
+                            source_id=source_id,
+                            locator=f"{os.path.basename(log_path)}:line:{index + 1}",
+                            kind="incident",
+                            taxonomy=TAXONOMY_V2,
+                            correlation_quality="approximate",
+                            payload={
+                                "class": "output-budget-exhaustion",
+                                "event": {"level": "INFO", "message": "Generated packet"},
+                            },
+                        )
+                        ledger.append(observation)
+            index += 1
+        else:
+            index += 1
     # Server logs cannot prove session boundaries: denominator unknown.
     return exposure
