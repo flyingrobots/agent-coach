@@ -46,7 +46,7 @@ _Table 1. The reading order. Start here, then the glossary, then the RFC for the
 
 ## Status
 
-Design approved after four external review rounds; Milestone 01 (Observe: mine existing transcripts and logs into a ledger) is authorised. No code yet.
+Design approved after four external review rounds; Milestone 01 (Observe: mine existing transcripts and logs into a ledger) is complete: the ingestion pipeline, the body-aware output-budget detector, and the first real ledger are in place.
 
 ## Repository layout
 
@@ -56,17 +56,18 @@ Design approved after four external review rounds; Milestone 01 (Observe: mine e
 | `docs/rfc/` | RFCs for the design |
 | `docs/adr/` | Architecture decision records |
 | `docs/dag.md` | The rendered issue DAG view (generated) |
-| `taxonomy/` | Versioned incident-class taxonomy (to be created) |
-| `ledger/` | Canonical incident and discovery records, JSONL, committed (to be created) |
-| `skills/` | The working set: skills agent-coach writes and evaluates (to be created) |
-| `evals/` | Proposals, baselines and outcomes (to be created) |
-| `src/` | The coach tooling (to be created) |
+| `taxonomy/` | Versioned incident-class taxonomy |
+| `ledger/` | Canonical incident and discovery records, JSONL, committed |
+| `skills/` | The working set: skills agent-coach writes and evaluates |
+| `evals/` | Proposals, baselines and outcomes |
+| `src/` | The coach tooling |
+| `tests/` | The test suite |
 
 _Table 2. Repository layout. Derived state (SQLite index, quarantine, evidence store) lives outside the repository, in the platform state directory._
 
 ## First build target
 
-Milestone 01 (Observe): mine existing client transcript databases and server logs under taxonomy v1, with idempotent ingestion, exposure accounting, and honest slice references. See RFC 0001 §9 for the acceptance requirements. The design phase is closed; the next artifact is evidence — the first real `ledger/*.jsonl`.
+Milestone 01 (Observe): mine existing client transcript databases and server logs under taxonomy v1, with idempotent ingestion, exposure accounting, and honest slice references. See RFC 0001 §9 for the acceptance requirements. The design phase is closed; the first real `ledger/*.jsonl` is committed.
 
 ## Working agreement
 
