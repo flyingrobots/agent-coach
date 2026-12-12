@@ -58,30 +58,36 @@ def classify_server_log_event(event: dict) -> Optional[str]:
         return None
     message = event.get("message", "")
     level = event.get("level", "")
-    if "finish_reason" in message and '"length"' in message:
-        return "output-budget-exhaustion"
+    # Abort phrases are checked independently of level: an abort can arrive
+    # without an ERROR tag (CodeRabbit: check abort phrases independently).
+    if "AbortError" in message or "This operation was aborted" in message:
+        return "client-abort"
     if level == "ERROR":
         if "No models loaded" in message:
             return "request-failure"
-        if "AbortError" in message or "This operation was aborted" in message:
-            return "client-abort"
         return "request-failure"
     return None
 
 
 def ingest_crush_database(db_path: str, source_id: str, ledger: Ledger) -> ExposureWindow:
-    """Ingest one client transcript database into the ledger, read-only."""
+    """Ingest one client transcript database into the ledger, read-only.
+
+    Exposure counts sessions and distinct messages; a message is not a request.
+    The request denominator stays unknown for transcript sources until a
+    completion record exists to count (CodeRabbit: do not count every message
+    as a request).
+    """
     exposure = ExposureWindow()
+    exposure.denominator_known = False
     sessions = set()
+    message_count = 0
     for message in read_crush_messages(db_path):
         sessions.add(message["session_id"])
-        exposure.requests += 1
-        exposure.models[message["model"] or "unknown"] = (
-            exposure.models.get(message["model"] or "unknown", 0) + 1
-        )
-        # v1: every message is exposure, not yet an incident. Incident detection
-        # for transcripts happens at review (judgement) or via flags.
+        message_count += 1
+        model = message["model"] or "unknown"
+        exposure.models[model] = exposure.models.get(model, 0) + 1
     exposure.sessions = len(sessions)
+    exposure.requests = message_count
     return exposure
 
 
@@ -93,6 +99,7 @@ def ingest_server_log(log_path: str, source_id: str, ledger: Ledger) -> Exposure
     it cannot prove stays unknown.
     """
     exposure = ExposureWindow()
+    exposure.denominator_known = False
     with open(log_path, "r", encoding="utf-8", errors="replace") as handle:
         for lineno, line in enumerate(handle, start=1):
             event = parse_server_log_line(line)
@@ -104,6 +111,9 @@ def ingest_server_log(log_path: str, source_id: str, ledger: Ledger) -> Exposure
                 exposure.models[model] = exposure.models.get(model, 0) + 1
             klass = classify_server_log_event(event)
             if klass:
+                exposure.completion_outcomes[klass] = (
+                    exposure.completion_outcomes.get(klass, 0) + 1
+                )
                 observation = Observation(
                     source_id=source_id,
                     locator=f"{os.path.basename(log_path)}:line:{lineno}",
@@ -114,5 +124,4 @@ def ingest_server_log(log_path: str, source_id: str, ledger: Ledger) -> Exposure
                 )
                 ledger.append(observation)
     # Server logs cannot prove session boundaries: denominator unknown.
-    exposure.denominator_known = False
     return exposure

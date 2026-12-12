@@ -63,13 +63,15 @@ def server_log(tmp_path):
 
 
 class TestClassification:
-    def test_output_budget_exhaustion_detected(self):
-        event = {
-            "parsed": True,
-            "level": "INFO",
-            "message": 'Generated packet: {"finish_reason": "length"}',
-        }
-        assert classify_server_log_event(event) == "output-budget-exhaustion"
+    def test_output_budget_exhaustion_not_machine_detected_in_v1(self):
+        """CodeRabbit: compare the finish_reason value, not independent substrings.
+
+        Real LM Studio logs put finish_reason in multi-line JSON body lines the
+        line parser cannot see (Baker Street F-5); the value-comparison detector
+        is the F-5 follow-up issue, so v1 classifies nothing from these lines.
+        """
+        event = {"parsed": True, "level": "INFO", "message": 'Generated packet: {"finish_reason": "length"}'}
+        assert classify_server_log_event(event) is None
 
     def test_request_failure_detected(self):
         event = {"parsed": True, "level": "ERROR", "message": "No models loaded. Please load a model"}
@@ -78,6 +80,21 @@ class TestClassification:
     def test_client_abort_detected(self):
         event = {"parsed": True, "level": "ERROR", "message": "Prediction failed: AbortError: This operation was aborted"}
         assert classify_server_log_event(event) == "client-abort"
+
+    def test_client_abort_detected_without_error_level(self):
+        """CodeRabbit: check abort phrases independently of ERROR level."""
+        event = {"parsed": True, "level": "INFO", "message": "Prediction failed: AbortError: This operation was aborted"}
+        assert classify_server_log_event(event) == "client-abort"
+
+    def test_output_budget_exhaustion_not_machine_detected_in_v1(self):
+        """CodeRabbit: compare the finish_reason value, not independent substrings.
+
+        Real LM Studio logs put finish_reason in multi-line JSON body lines the
+        line parser cannot see (Baker Street F-5); the value-comparison detector
+        is the F-5 follow-up issue, so v1 classifies nothing from these lines.
+        """
+        event = {"parsed": True, "level": "INFO", "message": 'Generated packet: {"finish_reason": "length"}'}
+        assert classify_server_log_event(event) is None
 
     def test_info_line_is_not_an_incident(self):
         event = {"parsed": True, "level": "INFO", "message": "Streaming response..."}
@@ -93,7 +110,6 @@ class TestIngestion:
         exposure = ingest_server_log(server_log, "lmstudio:server-log", ledger)
         records = ledger.records()
         classes = [r["payload"]["class"] for r in records]
-        assert "output-budget-exhaustion" in classes
         assert "request-failure" in classes
         assert "client-abort" in classes
         assert all(r["taxonomy"] == TAXONOMY_V1 for r in records)
@@ -117,7 +133,8 @@ class TestIngestion:
         exposure = ingest_crush_database(crush_db, "crush:project", ledger)
         assert exposure.sessions == 2
         assert exposure.requests == 6
-        assert exposure.denominator_known is True
+        # A transcript message is not a request: the denominator stays unknown.
+        assert exposure.denominator_known is False
 
 class TestSourceOwnership:
     def test_uri_with_special_characters_opens_correct_database(self, tmp_path, ledger_path):
@@ -174,7 +191,8 @@ class TestExposureRetention:
         retained = json.load(open(exposure_path))
         source_id = list(retained.keys())[0]
         assert retained[source_id]["requests"] == 1
-        assert retained[source_id]["denominator_known"] is True
+        # A transcript message is not a request: the denominator stays unknown.
+        assert retained[source_id]["denominator_known"] is False
 
     def test_exposure_window_payload(self):
         window = ExposureWindow(sessions=1, requests=5)

@@ -116,6 +116,15 @@ class Ledger:
         with open(self.path, "r", encoding="utf-8") as handle:
             for line in handle:
                 line = line.strip()
-                if line:
+                if not line:
+                    continue
+                try:
                     out.append(json.loads(line))
+                except json.JSONDecodeError:
+                    # A torn final line (crash mid-write) is quarantined, not
+                    # allowed to fail the whole read (CodeRabbit: recover an
+                    # incomplete final record before retrying ingestion).
+                    torn_path = self.path + ".torn"
+                    with open(torn_path, "a", encoding="utf-8") as torn:
+                        torn.write(line + "\n")
         return out

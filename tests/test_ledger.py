@@ -122,9 +122,21 @@ class TestIdempotenceScenarios:
         assert len(Ledger(ledger_path).records()) == 1
 
     def test_rebuild_sqlite_index_equivalent(self, ledger_path, sample_observation):
-        """Acceptance: rebuilding the SQLite index from scratch yields equivalent records."""
+        """Acceptance: rebuilding the SQLite index from scratch yields equivalent records.
+
+        CodeRabbit: test rebuild equivalence with both taxonomy versions, so the
+        dedup key (identity, taxonomy) is exercised across versions.
+        """
         ledger = Ledger(ledger_path)
-        observations = [
+        reclassified = Observation(
+            source_id=sample_observation.source_id,
+            locator=sample_observation.locator,
+            kind=sample_observation.kind,
+            taxonomy="taxonomy@v2",
+            correlation_quality=sample_observation.correlation_quality,
+        )
+        observations = [sample_observation, reclassified]
+        observations += [
             Observation(
                 source_id="crush:project-a",
                 locator=f"messages:rowid:{i}",
@@ -149,6 +161,17 @@ class TestIdempotenceScenarios:
         indexed = {row[0] for row in conn.execute("SELECT identity FROM records")}
         conn.close()
         assert indexed == {record["identity"] for record in records}
+        assert {r["taxonomy"] for r in records} == {"taxonomy@v1", "taxonomy@v2"}
+
+    def test_torn_last_line_is_quarantined(self, ledger_path, sample_observation):
+        """CodeRabbit: recover an incomplete final record before retrying ingestion."""
+        ledger = Ledger(ledger_path)
+        ledger.append(sample_observation)
+        with open(ledger_path, "a") as handle:
+            handle.write('{"identity": "abc", "torn": tru')  # truncated write
+        records = Ledger(ledger_path).records()
+        assert len(records) == 1  # the good record survives
+        assert os.path.exists(ledger_path + ".torn")  # the torn line is quarantined
 
     def test_reclassification_preserves_original(self, ledger_path, sample_observation):
         """Acceptance: reclassification under a new taxonomy preserves the original classification.
