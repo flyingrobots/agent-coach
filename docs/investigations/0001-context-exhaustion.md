@@ -41,13 +41,15 @@ The hypothesis is falsified if, under the RFC 0002 contract, an E1 experiment ho
 
 ## What would falsify it
 
+The v1 evaluation level is E1 (isolated transcript turn, RFC 0002), and server-log-only incidents have no replayable slice until the v2 proxy exists. Each falsifier below is therefore stated as something the E1 experiment can actually test: a replayed transcript turn whose prompt exceeds the configured context, compared against a pinned baseline.
+
 | Falsifier | What it would show |
 | --- | --- |
-| Failures persist at 262144 with a context-bounding skill | The environment was not the cause; the skill or model is |
-| Failures vanish when context is lowered below the engine's real ceiling | The configuration was the cause; the lesson is a configuration change, not a skill change |
-| Failures appear only under concurrent load | The cause is resource contention, which is neither skill nor configuration |
+| An E1 replay of a transcript turn whose prompt exceeds 262144 still fails with a context-bounding skill | The environment was not the cause; the skill or model is |
+| An E1 replay at a context the engine can serve succeeds where the 262144 replay fails | The configuration was the cause; the lesson is a configuration change, not a skill change |
+| Several E1 replayed turns run concurrently and fail where each alone succeeds | The cause is resource contention, which is neither skill nor configuration |
 
-_Table 2. The falsifiers the experiment task (flyingrobots/agent-coach#4) must test. Only a validated lesson may change a skill (RFC 0001 §7)._
+_Table 2. The falsifiers the experiment task (flyingrobots/agent-coach#4) must test, each stated as an E1-testable comparison under the RFC 0002 contract. The denominator question is #4's own obligation: the ledger carries no exposure statistics, so "the same rate" is not measurable until #4 declares its baseline and case set. Only a validated lesson may change a skill (RFC 0001 §7)._
 
 ## The full ledger inventory
 
@@ -59,9 +61,10 @@ The first real ledger holds 66 incidents from 15 December server-log sources: 59
 | No models loaded (two log forms) | 19 | Environment: requests arrived before any model was loaded |
 | Context size exceeded / truncated JSON | 13 | This investigation: environment configuration |
 | EADDRINUSE burst | 8 | Environment: one log day with a port conflict |
-| client-abort burst | 7 | Client: five aborts 12 lines apart on 2026-12-04 |
+| client-abort burst | 7 | Client: five aborts 12 lines apart on 2026-12-04, two more on 2026-12-10 |
+| Other request-failure (insufficient-memory load stops, tokens-to-keep, user unload) | 6 | Environment: model-load and context-length limits |
 
-_Table 3. The December ledger inventory. Every pattern except the abort burst reads as environment or configuration; that is itself a finding: the first real evidence says the stack, not the agent, produced the failures._
+_Table 3. The December ledger inventory: 13 + 19 + 13 + 8 + 7 + 6 = 66 records. Every pattern except the abort burst reads as environment or configuration; that is itself a finding: the first real evidence says the stack, not the agent, produced the failures._
 
 ## Risks
 
