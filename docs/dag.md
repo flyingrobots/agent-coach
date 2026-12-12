@@ -1,8 +1,8 @@
 ```mermaid
 flowchart TD
   subgraph Wave0["Wave 0: Open Frontier (Zero Incomplete Parents)"]
-    N_flyingrobots_2fagent_2dcoach_231["flyingrobots/agent-coach#1: Ingest client transcripts and server logs into an idempotent ledger under taxonomy v1"]:::open
-    N_flyingrobots_2fagent_2dcoach_232["flyingrobots/agent-coach#2: Investigate one recurring incident pattern and form an attribution hypothesis"]:::open
+    N_flyingrobots_2fagent_2dcoach_231["flyingrobots/agent-coach#1: Ingest client transcripts and server logs into an idempotent ledger"]:::open
+    N_flyingrobots_2fagent_2dcoach_232["flyingrobots/agent-coach#2: Define taxonomy v1 incident classes"]:::open
   end
   subgraph Wave1["Wave 1"]
     N_flyingrobots_2fagent_2dcoach_233["flyingrobots/agent-coach#3: Run one E1 experiment on a candidate skill revision against a pinned baseline"]:::blocked
