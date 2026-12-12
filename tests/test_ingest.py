@@ -94,6 +94,17 @@ class TestClassification:
     def test_unparsed_line_is_not_classified(self):
         assert classify_server_log_event({"parsed": False, "level": "unknown"}) is None
 
+    def test_machine_classes_constant_is_absent(self):
+        """The unused MACHINE_CLASSES constant stays deleted (flyingrobots/agent-coach#15).
+
+        The taxonomy's detection-status story is told by the docstring and the
+        taxonomy document, not by an unused constant; a silent reintroduction
+        would contradict the corrected story.
+        """
+        import ingest
+
+        assert not hasattr(ingest, "MACHINE_CLASSES")
+
 
 class TestIngestion:
     def test_server_log_ingestion_writes_incidents(self, server_log, ledger_path):
