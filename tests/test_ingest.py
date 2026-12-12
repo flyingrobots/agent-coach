@@ -13,7 +13,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from ingest import (
-    TAXONOMY_V1,
+    TAXONOMY_V2,
     ExposureWindow,
     classify_server_log_event,
     ingest_crush_database,
@@ -64,11 +64,12 @@ def server_log(tmp_path):
 
 class TestClassification:
     def test_output_budget_exhaustion_not_machine_detected_in_v1(self):
-        """CodeRabbit: compare the finish_reason value, not independent substrings.
+        """v1 classifies nothing from finish_reason lines.
 
-        Real LM Studio logs put finish_reason in multi-line JSON body lines the
-        line parser cannot see (Baker Street F-5); the value-comparison detector
-        is the F-5 follow-up issue, so v1 classifies nothing from these lines.
+        Real LM Studio logs carry finish_reason inside multi-line JSON body
+        lines the line parser cannot see (Baker Street F-5); the body-aware
+        detector is tracked as flyingrobots/agent-coach#12, so this test pins
+        the v1 behaviour.
         """
         event = {"parsed": True, "level": "INFO", "message": 'Generated packet: {"finish_reason": "length"}'}
         assert classify_server_log_event(event) is None
@@ -86,16 +87,6 @@ class TestClassification:
         event = {"parsed": True, "level": "INFO", "message": "Prediction failed: AbortError: This operation was aborted"}
         assert classify_server_log_event(event) == "client-abort"
 
-    def test_output_budget_exhaustion_not_machine_detected_in_v1(self):
-        """CodeRabbit: compare the finish_reason value, not independent substrings.
-
-        Real LM Studio logs put finish_reason in multi-line JSON body lines the
-        line parser cannot see (Baker Street F-5); the value-comparison detector
-        is the F-5 follow-up issue, so v1 classifies nothing from these lines.
-        """
-        event = {"parsed": True, "level": "INFO", "message": 'Generated packet: {"finish_reason": "length"}'}
-        assert classify_server_log_event(event) is None
-
     def test_info_line_is_not_an_incident(self):
         event = {"parsed": True, "level": "INFO", "message": "Streaming response..."}
         assert classify_server_log_event(event) is None
@@ -112,7 +103,7 @@ class TestIngestion:
         classes = [r["payload"]["class"] for r in records]
         assert "request-failure" in classes
         assert "client-abort" in classes
-        assert all(r["taxonomy"] == TAXONOMY_V1 for r in records)
+        assert all(r["taxonomy"] == TAXONOMY_V2 for r in records)
         assert all(r["correlation_quality"] == "approximate" for r in records)
 
     def test_server_log_exposure_records_unknown_denominator(self, server_log, ledger_path):
