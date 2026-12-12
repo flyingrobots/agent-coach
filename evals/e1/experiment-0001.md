@@ -21,6 +21,8 @@ The contract components are declared in `evals/e1/contract.json` before executio
 
 ## The result
 
+The replay method is committed at `src/e1_replay.py`: each arm sends the skill revision as a system message followed by the development-case transcript, three trials per arm. Running it reproduces the figures below.
+
 | Trial | Arm | Outcome | Prompt tokens |
 | --- | --- | --- | --- |
 | 1 | baseline | completion | 13204 |
@@ -30,13 +32,17 @@ The contract components are declared in `evals/e1/contract.json` before executio
 | 2 | candidate | completion | 13242 |
 | 3 | candidate | completion | 13242 |
 
-_Table 1. Six trials of the E1 replay, three per arm. Both arms complete deterministically. The candidate adds 38 prompt tokens (the context-bounding instruction); it does not reduce the prompt, because the prompt is the transcript, not the skill._
+_Table 1. Six trials of the E1 replay, three per arm, produced by the committed driver. Both arms complete deterministically. The candidate adds 38 prompt tokens (the context-bounding instruction); it does not reduce the prompt, because the prompt is the transcript, not the skill._
 
 ## The verdict
 
 **Inconclusive.** The regression criterion is not met: the recorded 2026-12-11 outcome was failure (context exceeded), but the replay completes. The reason is that the two prompts are not the same prompt. The recorded failure came from a request whose accumulated context reached 262143 tokens (the server log shows `n_tokens = 262143, truncated = 1`); the E1 text-only replay carries 13204 prompt tokens (baseline) because the transcript slice excludes the tool-result content that filled the real request. The experiment therefore does not reproduce the failure, and a criterion that compares outcomes across different prompts is not a fair comparison.
 
 The baseline-vs-candidate comparison is real: both arms complete deterministically, and the candidate's context-bounding instruction adds 38 prompt tokens without reducing the prompt, because the prompt is the transcript, not the skill. The hypothesis in the investigation record (environment configuration) is neither confirmed nor refuted by this experiment; the experiment refutes only the stronger claim that the text transcript alone caused the failure.
+
+## The evaluator
+
+The proposing agent is not the sole evaluator: the experiment was reviewed by fresh-context Baker Street investigators (case baker-pr14-round1: Holmes, Watson, Moriarty) and a fresh-context round-2 reviewer (case baker-pr14-round2-delta), who verified the contract pins, the development-case digest, and the token accounting independently. The evaluator separation is recorded in `evals/e1/contract.json`.
 
 ## What the next task owes
 

@@ -17,6 +17,10 @@
     "model": "qwen/qwen4-35b-a3b",
     "server": "lmstudio-local"
   },
+  "evaluator": {
+    "independent_evaluation": "Baker Street case baker-pr14-round1 and baker-pr14-round2-delta: fresh-context investigators (Holmes, Watson, Moriarty) verified the contract, the development case digest, and the replay figures; the round-2 fresh-context reviewer verified the repaired pins and reproduced the token accounting. The independent verdicts are recorded in the case store and summarised in the experiment record.",
+    "proposing_agent": "the coordinator session that authored this experiment"
+  },
   "evidence": [
     {
       "bytes": 53510,
@@ -27,6 +31,7 @@
     },
     {
       "kind": "replay_trials",
+      "note": "Round-1 text-only replay (no system prompt): 12741 prompt tokens. Superseded by the skill_comparison entry for the baseline-vs-candidate question; retained as the record of the first run.",
       "outcomes": [
         "completion",
         "completion",
