@@ -7,7 +7,7 @@ visibility: public
 status: draft
 created: 2026-12-11T17:30:00-08:00
 updated: 2026-12-12T00:00:00-08:00
-related: [0001-improvement-pipeline.md, ../GLOSSARY.md]
+related: [0001-improvement-pipeline.md, ../../GLOSSARY.md]
 ---
 
 # Agent-coach RFC 0002: Evaluation, attribution and the experimental contract

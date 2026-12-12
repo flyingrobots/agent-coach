@@ -6,7 +6,7 @@ audience: maintainers of agent-coach
 visibility: public
 status: accepted
 created: 2026-12-11T17:30:00-08:00
-related: [../GLOSSARY.md, ../docs/rfc/0001-improvement-pipeline.md]
+related: [../../GLOSSARY.md, ../rfc/0001-improvement-pipeline.md]
 ---
 
 # ADR 0002: Proxy-first evidence capture

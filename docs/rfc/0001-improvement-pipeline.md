@@ -7,7 +7,7 @@ visibility: public
 status: draft
 created: 2026-12-11T17:30:00-08:00
 updated: 2026-12-12T00:00:00-08:00
-related: [../GLOSSARY.md, 0002-evaluation-contract.md, ../adr/0001-files-canonical-sqlite-derived.md]
+related: [../../GLOSSARY.md, 0002-evaluation-contract.md, ../adr/0001-files-canonical-sqlite-derived.md]
 ---
 
 # Agent-coach RFC 0001: The improvement pipeline
