@@ -64,11 +64,12 @@ def server_log(tmp_path):
 
 class TestClassification:
     def test_output_budget_exhaustion_not_machine_detected_in_v1(self):
-        """CodeRabbit: compare the finish_reason value, not independent substrings.
+        """v1 classifies nothing from finish_reason lines.
 
-        Real LM Studio logs put finish_reason in multi-line JSON body lines the
-        line parser cannot see (Baker Street F-5); the value-comparison detector
-        is the F-5 follow-up issue, so v1 classifies nothing from these lines.
+        Real LM Studio logs carry finish_reason inside multi-line JSON body
+        lines the line parser cannot see (Baker Street F-5); the body-aware
+        detector is tracked as flyingrobots/agent-coach#12, so this test pins
+        the v1 behaviour.
         """
         event = {"parsed": True, "level": "INFO", "message": 'Generated packet: {"finish_reason": "length"}'}
         assert classify_server_log_event(event) is None
@@ -85,16 +86,6 @@ class TestClassification:
         """CodeRabbit: check abort phrases independently of ERROR level."""
         event = {"parsed": True, "level": "INFO", "message": "Prediction failed: AbortError: This operation was aborted"}
         assert classify_server_log_event(event) == "client-abort"
-
-    def test_output_budget_exhaustion_not_machine_detected_in_v1(self):
-        """CodeRabbit: compare the finish_reason value, not independent substrings.
-
-        Real LM Studio logs put finish_reason in multi-line JSON body lines the
-        line parser cannot see (Baker Street F-5); the value-comparison detector
-        is the F-5 follow-up issue, so v1 classifies nothing from these lines.
-        """
-        event = {"parsed": True, "level": "INFO", "message": 'Generated packet: {"finish_reason": "length"}'}
-        assert classify_server_log_event(event) is None
 
     def test_info_line_is_not_an_incident(self):
         event = {"parsed": True, "level": "INFO", "message": "Streaming response..."}
