@@ -1,9 +1,9 @@
 """The coach ingester: mine existing sources into the ledger.
 
 Milestone 01 (Observe): read client transcript databases and server logs,
-classify under taxonomy v1, write the append-only JSONL ledger with
-exposure accounting. Source-owned files are opened read-only and never
-moved or deleted; the ingestion cursor is an optimisation only.
+classify under the current taxonomy version, write the append-only JSONL
+ledger with exposure accounting. Source-owned files are opened read-only and
+never moved or deleted; the ingestion cursor is an optimisation only.
 """
 
 from __future__ import annotations
@@ -17,6 +17,9 @@ from ledger import Ledger, Observation
 from sources import parse_server_log_line, read_crush_messages
 
 TAXONOMY_V1 = "taxonomy@v1"
+# taxonomy@v2 supersedes v1: output-budget-exhaustion is declared but not
+# machine-detected by the v1 line parser (flyingrobots/agent-coach#12).
+TAXONOMY_V2 = "taxonomy@v2"
 
 # v1 machine-defined incident classes (RFC 0001 §6).
 MACHINE_CLASSES = ("output-budget-exhaustion", "request-failure", "client-abort")
@@ -118,7 +121,7 @@ def ingest_server_log(log_path: str, source_id: str, ledger: Ledger) -> Exposure
                     source_id=source_id,
                     locator=f"{os.path.basename(log_path)}:line:{lineno}",
                     kind="incident",
-                    taxonomy=TAXONOMY_V1,
+                    taxonomy=TAXONOMY_V2,
                     correlation_quality="approximate",
                     payload={"class": klass, "event": event},
                 )

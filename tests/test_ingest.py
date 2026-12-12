@@ -13,7 +13,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from ingest import (
-    TAXONOMY_V1,
+    TAXONOMY_V2,
     ExposureWindow,
     classify_server_log_event,
     ingest_crush_database,
@@ -103,7 +103,7 @@ class TestIngestion:
         classes = [r["payload"]["class"] for r in records]
         assert "request-failure" in classes
         assert "client-abort" in classes
-        assert all(r["taxonomy"] == TAXONOMY_V1 for r in records)
+        assert all(r["taxonomy"] == TAXONOMY_V2 for r in records)
         assert all(r["correlation_quality"] == "approximate" for r in records)
 
     def test_server_log_exposure_records_unknown_denominator(self, server_log, ledger_path):
