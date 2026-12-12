@@ -8,10 +8,10 @@ flowchart TD
     N_flyingrobots_2fagent_2dcoach_233["flyingrobots/agent-coach#3: Run one E1 experiment on a candidate skill revision against a pinned baseline"]:::blocked
   end
   subgraph Wave2["Wave 2"]
-    N_flyingrobots_2fagent_2dcoach_234["flyingrobots/agent-coach#4: Demonstrate that a coached skill improvement generalises without regressions"]:::blocked
+    N_flyingrobots_2fagent_2dcoach_234["flyingrobots/agent-coach#4: Run one E1 experiment on a candidate skill revision against a pinned baseline"]:::blocked
   end
   subgraph Wave3["Wave 3"]
-    N_flyingrobots_2fagent_2dcoach_235["flyingrobots/agent-coach#5: Demonstrate that a coached skill improvement generalises without regressions"]:::blocked
+    N_flyingrobots_2fagent_2dcoach_235["flyingrobots/agent-coach#5: Demonstrate that a coached skill improvement generalises without unacceptable regressions"]:::blocked
   end
   subgraph Wave4["Wave 4"]
     N_flyingrobots_2fagent_2dcoach_236["flyingrobots/agent-coach#6: Promote one accepted skill revision through the recorded bridge"]:::blocked
