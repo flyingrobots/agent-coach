@@ -1,0 +1,135 @@
+"""Tests for the ingestion pipeline: classification, exposure, source safety."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sqlite3
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+
+from ingest import (
+    TAXONOMY_V1,
+    ExposureWindow,
+    classify_server_log_event,
+    ingest_crush_database,
+    ingest_server_log,
+)
+from ledger import Ledger
+
+
+@pytest.fixture
+def ledger_path(tmp_path):
+    return str(tmp_path / "ledger.jsonl")
+
+
+@pytest.fixture
+def crush_db(tmp_path):
+    path = str(tmp_path / "crush.db")
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "CREATE TABLE messages (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, "
+        "role TEXT NOT NULL, parts TEXT DEFAULT '[]', model TEXT, "
+        "created_at INTEGER NOT NULL)"
+    )
+    for i in range(6):
+        conn.execute(
+            "INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)",
+            (f"msg-{i}", f"ses-{i % 2}", "user", "[]", "m1", 1000 + i),
+        )
+    conn.commit()
+    conn.close()
+    return path
+
+
+@pytest.fixture
+def server_log(tmp_path):
+    path = str(tmp_path / "2026-12-08.1.log")
+    lines = [
+        "[2026-12-08 22:31:01][INFO][qwen/qwen4-35b-a3b] Streaming response...",
+        '[2026-12-08 22:31:02][INFO][qwen/qwen4-35b-a3b] Generated packet: {"finish_reason": "length"}',
+        "[2026-12-08 22:31:03][ERROR][google/gemma-4-e4b] The number of tokens to keep from the initial prompt is greater than the context length.",
+        "[2026-12-08 22:31:04][ERROR][Server Error] Prediction failed: AbortError: This operation was aborted",
+        "garbage line without structure",
+        "",
+    ]
+    with open(path, "w") as handle:
+        handle.write("\n".join(lines) + "\n")
+    return path
+
+
+class TestClassification:
+    def test_output_budget_exhaustion_detected(self):
+        event = {
+            "parsed": True,
+            "level": "INFO",
+            "message": 'Generated packet: {"finish_reason": "length"}',
+        }
+        assert classify_server_log_event(event) == "output-budget-exhaustion"
+
+    def test_request_failure_detected(self):
+        event = {"parsed": True, "level": "ERROR", "message": "No models loaded. Please load a model"}
+        assert classify_server_log_event(event) == "request-failure"
+
+    def test_client_abort_detected(self):
+        event = {"parsed": True, "level": "ERROR", "message": "Prediction failed: AbortError: This operation was aborted"}
+        assert classify_server_log_event(event) == "client-abort"
+
+    def test_info_line_is_not_an_incident(self):
+        event = {"parsed": True, "level": "INFO", "message": "Streaming response..."}
+        assert classify_server_log_event(event) is None
+
+    def test_unparsed_line_is_not_classified(self):
+        assert classify_server_log_event({"parsed": False, "level": "unknown"}) is None
+
+
+class TestIngestion:
+    def test_server_log_ingestion_writes_incidents(self, server_log, ledger_path):
+        ledger = Ledger(ledger_path)
+        exposure = ingest_server_log(server_log, "lmstudio:server-log", ledger)
+        records = ledger.records()
+        classes = [r["payload"]["class"] for r in records]
+        assert "output-budget-exhaustion" in classes
+        assert "request-failure" in classes
+        assert "client-abort" in classes
+        assert all(r["taxonomy"] == TAXONOMY_V1 for r in records)
+        assert all(r["correlation_quality"] == "approximate" for r in records)
+
+    def test_server_log_exposure_records_unknown_denominator(self, server_log, ledger_path):
+        ledger = Ledger(ledger_path)
+        exposure = ingest_server_log(server_log, "lmstudio:server-log", ledger)
+        assert exposure.denominator_known is False
+        assert exposure.requests > 0
+
+    def test_double_ingestion_no_duplicates(self, server_log, ledger_path):
+        ledger = Ledger(ledger_path)
+        ingest_server_log(server_log, "lmstudio:server-log", ledger)
+        first = len(ledger.records())
+        ingest_server_log(server_log, "lmstudio:server-log", ledger)
+        assert len(ledger.records()) == first
+
+    def test_crush_ingestion_counts_exposure(self, crush_db, ledger_path):
+        ledger = Ledger(ledger_path)
+        exposure = ingest_crush_database(crush_db, "crush:project", ledger)
+        assert exposure.sessions == 2
+        assert exposure.requests == 6
+        assert exposure.denominator_known is True
+
+    def test_source_database_untouched(self, crush_db, ledger_path):
+        before = hashlib.sha256(open(crush_db, "rb").read()).hexdigest()
+        ingest_crush_database(crush_db, "crush:project", Ledger(ledger_path))
+        after = hashlib.sha256(open(crush_db, "rb").read()).hexdigest()
+        assert before == after
+
+    def test_exposure_window_payload(self):
+        window = ExposureWindow(sessions=1, requests=5)
+        window.completion_outcomes["stop"] = 4
+        window.completion_outcomes["length"] = 1
+        payload = window.to_payload()
+        assert payload["requests"] == 5
+        assert payload["completion_outcomes"]["length"] == 1
+        assert payload["denominator_known"] is True
