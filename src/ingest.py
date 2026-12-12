@@ -21,9 +21,6 @@ TAXONOMY_V1 = "taxonomy@v1"
 # machine-detected by the v1 line parser (flyingrobots/agent-coach#12).
 TAXONOMY_V2 = "taxonomy@v2"
 
-# v1 machine-defined incident classes (RFC 0001 §6).
-MACHINE_CLASSES = ("output-budget-exhaustion", "request-failure", "client-abort")
-
 # The header line that opens a multi-line JSON completion body in an LM
 # Studio server log. The body spans the rest of the header line and the
 # following lines until its braces balance.
@@ -122,9 +119,11 @@ class ExposureWindow:
 
 
 def classify_server_log_event(event: dict) -> Optional[str]:
-    """Map a parsed server-log event to a v1 machine class, or None.
+    """Map a parsed server-log event to a machine class, or None.
 
-    Only the three machine-defined v1 classes are classified here; user
+    The line parser classifies request-failure and client-abort; it never
+    returns output-budget-exhaustion, which the body-aware pass detects from
+    the multi-line JSON completion bodies (flyingrobots/agent-coach#12). User
     correction and sentiment are judgement-class and are not machine-detected.
     """
     if not event.get("parsed"):
