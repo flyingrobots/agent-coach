@@ -157,3 +157,22 @@ class TestBodyAwareDetector:
         records = ledger.records()
         classes = [r["payload"]["class"] for r in records]
         assert "output-budget-exhaustion" not in classes
+
+    def test_truncated_body_returns_none_from_scanner(self):
+        """A body that never balances yields None from the scanner.
+
+        Pins the truncate-never-returns-none mutant: a mutant that returns the
+        partial text instead of None would still yield no incident here (the
+        partial text fails to parse), but the contract is that an unbalanced
+        body is unknown, which the scanner expresses as None.
+        """
+        from ingest import _scan_json_body
+
+        lines = [
+            "[2026-12-08 22:19:30][INFO][m] Generated packet: {",
+            '  "id": "chatcmpl-abc",',
+            '  "choices": [',
+            "    {",
+            '      "finish_reason": "length"',
+        ]
+        assert _scan_json_body(lines, 0) is None
