@@ -145,18 +145,36 @@ class TestSourceOwnership:
         assert before == after
 
 class TestExposureRetention:
-    def test_exposure_report_is_persisted(self, tmp_path):
-        """F-4: exposure statistics are retained, not only printed."""
-        from ingest import ExposureWindow
-        report_path = str(tmp_path / "exposure.json")
-        window = ExposureWindow(sessions=2, requests=10)
-        window.completion_outcomes["stop"] = 9
-        window.completion_outcomes["length"] = 1
-        with open(report_path, "w") as handle:
-            json.dump({"window": window.to_payload()}, handle, sort_keys=True)
-        retained = json.load(open(report_path))
-        assert retained["window"]["requests"] == 10
-        assert retained["window"]["completion_outcomes"]["length"] == 1
+    def test_exposure_report_is_persisted(self, tmp_path, monkeypatch):
+        """F-4: exposure statistics are retained, not only printed.
+
+        Exercises the CLI handler itself, so deleting --exposure-out fails this test.
+        """
+        from coach import main
+
+        db_path = str(tmp_path / "crush.db")
+        conn = sqlite3.connect(db_path)
+        conn.execute(
+            "CREATE TABLE messages (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, "
+            "role TEXT NOT NULL, parts TEXT DEFAULT '[]', model TEXT, "
+            "created_at INTEGER NOT NULL)"
+        )
+        conn.execute("INSERT INTO messages VALUES ('m1', 's1', 'user', '[]', 'm1', 1)")
+        conn.commit()
+        conn.close()
+
+        ledger_path = str(tmp_path / "ledger.jsonl")
+        exposure_path = str(tmp_path / "exposure.json")
+        rc = main([
+            "--ledger", ledger_path,
+            "--crush-db", db_path,
+            "--exposure-out", exposure_path,
+        ])
+        assert rc == 0
+        retained = json.load(open(exposure_path))
+        source_id = list(retained.keys())[0]
+        assert retained[source_id]["requests"] == 1
+        assert retained[source_id]["denominator_known"] is True
 
     def test_exposure_window_payload(self):
         window = ExposureWindow(sessions=1, requests=5)
