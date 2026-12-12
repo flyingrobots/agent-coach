@@ -64,7 +64,9 @@ class TestBodyAwareDetector:
         ingest_server_log(body_log, "lmstudio:server-log", ledger)
         records = ledger.records()
         classes = [r["payload"]["class"] for r in records]
-        assert "output-budget-exhaustion" not in classes or classes.count("output-budget-exhaustion") == 1
+        # The fixture carries one length body and one stop body: exactly one
+        # incident, and the stop body contributes none.
+        assert classes.count("output-budget-exhaustion") == 1
 
     def test_truncated_body_is_unknown_never_misclassified(self, tmp_path):
         """A body truncated in the log becomes unknown, never a false incident."""
@@ -103,3 +105,55 @@ class TestBodyAwareDetector:
         records = ledger.records()
         classes = [r["payload"]["class"] for r in records]
         assert classes.count("output-budget-exhaustion") >= 1
+
+    def test_brace_inside_string_value_does_not_break_scanner(self, tmp_path):
+        """A string value containing an unbalanced brace must not defeat the scanner.
+
+        Pins the string-aware scanner: a mutant that ignores string state would
+        count the brace inside the value, never balance the body, and miss the
+        incident (Moriarty M-F-2).
+        """
+        path = str(tmp_path / "stringy.log")
+        lines = [
+            "[2026-12-08 22:19:30][INFO][m] Generated packet: {",
+            '  "id": "chatcmpl-abc",',
+            '  "content": "a { brace that never closes inside a string",',
+            '  "choices": [',
+            "    {",
+            '      "finish_reason": "length"',
+            "    }",
+            "  ]",
+            "}",
+        ]
+        with open(path, "w") as handle:
+            handle.write("\n".join(lines) + "\n")
+        ledger = Ledger(str(tmp_path / "ledger.jsonl"))
+        ingest_server_log(path, "lmstudio:server-log", ledger)
+        records = ledger.records()
+        classes = [r["payload"]["class"] for r in records]
+        assert classes.count("output-budget-exhaustion") == 1
+
+    def test_length_finish_in_a_stop_body_is_not_a_length_incident(self, tmp_path):
+        """A body whose only finish reason is "stop" yields no incident.
+
+        Pins the length-matches-stop mutant: a mutant that treats any non-null
+        finish reason as a length would produce a false incident here.
+        """
+        path = str(tmp_path / "stop.log")
+        lines = [
+            "[2026-12-08 22:19:30][INFO][m] Generated packet: {",
+            '  "id": "chatcmpl-abc",',
+            '  "choices": [',
+            "    {",
+            '      "finish_reason": "stop"',
+            "    }",
+            "  ]",
+            "}",
+        ]
+        with open(path, "w") as handle:
+            handle.write("\n".join(lines) + "\n")
+        ledger = Ledger(str(tmp_path / "ledger.jsonl"))
+        ingest_server_log(path, "lmstudio:server-log", ledger)
+        records = ledger.records()
+        classes = [r["payload"]["class"] for r in records]
+        assert "output-budget-exhaustion" not in classes

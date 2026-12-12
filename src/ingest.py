@@ -36,8 +36,10 @@ def _scan_json_body(lines: List[str], start: int) -> Optional[str]:
     The body starts at the first '{' on the header line and ends when the
     braces balance, tracked with a string-aware scanner so braces inside
     string values do not count. A body that never balances (a log truncated
-    mid-record) returns None: truncated bodies become unknown, never
-    misclassified (issue #12 risk note).
+    mid-record) returns None: the caller abandons it at the next header line
+    and re-scans, so a truncated body's finish reasons are never classified
+    (issue #12 risk note: truncated bodies become unknown, never
+    misclassified).
     """
     header = lines[start]
     brace_idx = header.find("{")
@@ -201,7 +203,11 @@ def ingest_server_log(log_path: str, source_id: str, ledger: Ledger) -> Exposure
                 payload={"class": klass, "event": event},
             )
             ledger.append(observation)
-    # Body-aware pass: multi-line JSON completion bodies.
+    # Body-aware pass: multi-line JSON completion bodies. Each header line
+    # opens a fresh body scan; a truncated body whose braces never balance is
+    # abandoned at the next header line, so a truncation cannot swallow a
+    # later body (issue #12 risk note: truncated bodies become unknown, never
+    # misclassified).
     index = 0
     while index < len(lines):
         line = lines[index]
