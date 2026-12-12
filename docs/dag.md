@@ -5,7 +5,7 @@ flowchart TD
     N_flyingrobots_2fagent_2dcoach_232["flyingrobots/agent-coach#2: Define taxonomy v1 incident classes"]:::open
   end
   subgraph Wave1["Wave 1"]
-    N_flyingrobots_2fagent_2dcoach_233["flyingrobots/agent-coach#3: Run one E1 experiment on a candidate skill revision against a pinned baseline"]:::blocked
+    N_flyingrobots_2fagent_2dcoach_233["flyingrobots/agent-coach#3: Investigate one recurring incident pattern and form an attribution hypothesis"]:::blocked
   end
   subgraph Wave2["Wave 2"]
     N_flyingrobots_2fagent_2dcoach_234["flyingrobots/agent-coach#4: Run one E1 experiment on a candidate skill revision against a pinned baseline"]:::blocked
