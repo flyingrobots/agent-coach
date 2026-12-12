@@ -1,0 +1,58 @@
+{
+  "baseline": {
+    "revision": "pinned-at-experiment-start",
+    "skill": "baseline"
+  },
+  "candidate": {
+    "revision": "pinned-at-experiment-start",
+    "skill": "candidate"
+  },
+  "development_cases": [
+    "evals/e1/development-case.jsonl"
+  ],
+  "environment": {
+    "context": 262144,
+    "model": "qwen/qwen4-35b-a3b",
+    "server": "lmstudio-local"
+  },
+  "evidence": [
+    {
+      "bytes": 53510,
+      "kind": "development_case",
+      "messages": 58,
+      "path": "evals/e1/development-case.jsonl",
+      "sha256": "a324ffc35c429d3dbea042daa62e8a02cadd4a97661fb50d198bd2b3db2ad2c4"
+    },
+    {
+      "kind": "replay_trials",
+      "outcomes": [
+        "completion",
+        "completion",
+        "completion"
+      ],
+      "prompt_tokens": [
+        12741,
+        12741,
+        12741
+      ],
+      "trials": 3
+    },
+    {
+      "kind": "recorded_baseline",
+      "note": "the 2026-12-11 context-exhaustion incidents; the real request carried accumulated tool-result context to 262143 tokens",
+      "outcome": "failure",
+      "source": "ledger/incidents.jsonl"
+    }
+  ],
+  "holdout_cases": [],
+  "hypothesis": "The context-window exhaustion on 2026-12-11 is caused by the environment configuration (context length 262144 against prompts that accumulated past it), not by the agent behaviour. Under this hypothesis an E1 replay of the failing turn completes when the context is sufficient, and fails when it is not.",
+  "regression_criteria": [
+    "the baseline replay of the same turn produces the same completion-or-failure outcome as recorded on 2026-12-11"
+  ],
+  "success_criteria": [
+    "the replayed turn completes without a context-window error"
+  ],
+  "trials": 1,
+  "verdict": "inconclusive",
+  "verdict_reason": "The regression criterion compares outcomes across different prompts: the recorded failure came from a request whose accumulated context reached 262143 tokens (tool results included); the E1 text-only replay carries 12741 prompt tokens and completes. The experiment does not reproduce the failure, so the criterion is not met and the verdict is inconclusive."
+}
