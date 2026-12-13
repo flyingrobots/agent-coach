@@ -92,7 +92,10 @@ def promote(
     ledger = Ledger(ledger_path)
     observation = Observation(
         source_id=f"promotion:{record.skill_id}",
-        locator=f"promotion:{record.candidate_revision}",
+        # The locator includes the previous revision, so a legitimately repeated
+        # promotion (rollback then re-promote, or an agent-hub sync overwrite)
+        # is a distinct record, not a silent dedup (Moriarty M-F-1).
+        locator=f"promotion:{record.previous_revision}->{record.candidate_revision}",
         kind="promotion",
         taxonomy="taxonomy@v2",
         correlation_quality="established",

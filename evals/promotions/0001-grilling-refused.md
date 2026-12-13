@@ -32,13 +32,13 @@ _Table 1. The refused promotion record. The contract fields are bound; the outco
 
 ## Why the promotion was refused
 
-The demonstration record (evals/demonstrations/0001-e1-boundary.md) records that generalisation is **not** demonstrated: the E1 verdict for the candidate skill revision is inconclusive, the regression criterion is re-measured and not met, and the holdout cases are empty because the E1 level cannot produce a fair comparison for the context-exhaustion pattern. Issue #6's prerequisite (#5) is satisfied only in the sense that the demonstration record exists and honestly records the failure; the promotion contract's refuse-on-mismatch rule is therefore exercised in its honest form: the installed revision matches the expected previous revision (the baseline), but the candidate's generalisation is not demonstrated, so the promotion is refused and the hypothesis is re-opened.
+The demonstration record (evals/demonstrations/0001-e1-boundary.md) records that generalisation is **not** demonstrated: the E1 verdict for the candidate skill revision is inconclusive, the regression criterion is re-measured and not met, and the holdout cases are empty because the E1 level cannot produce a fair comparison for the context-exhaustion pattern. Issue #6's prerequisite (#5) is satisfied only in the sense that the demonstration record exists and honestly records the failure. The promotion was refused at the contract level: the candidate's generalisation is not demonstrated, so the promotion contract's prerequisite is not met. The installed revision matches the expected previous revision (the baseline), so the code's refuse-on-mismatch check would have passed; the refusal is operator judgment against the contract, not a code-enforced gate. The hypothesis is re-opened.
 
 The refusal is the reconciliation point: the installed set is unchanged, the candidate stays in the working set, and the next promotion follows the same record shape once an accepted verdict exists.
 
 ## Post-promotion behaviour observation
 
-The installed set carries the baseline revision `a146842e…` unchanged. No behaviour changed, because no promotion was executed. The observation is recorded here as the evidence that the refuse-on-mismatch rule held: the installed set was not touched.
+The installed set carries the baseline revision `a146842e…` unchanged. No behaviour changed, because no promotion was executed. The observation is recorded here as the evidence that the promotion was refused: the installed set was not touched.
 
 ## What the next promotion owes
 
