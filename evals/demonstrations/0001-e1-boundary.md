@@ -6,7 +6,7 @@ audience: the person who runs this system, and the promotion task (flyingrobots/
 visibility: public
 created: 2026-12-12T00:00:00-08:00
 updated: 2026-12-12T00:00:00-08:00
-related: [../evals/e1/experiment-0001.md, ../evals/e1/contract.json, ../../investigations/0001-context-exhaustion.md]
+related: [../e1/experiment-0001.md, ../e1/contract.json, ../../docs/investigations/0001-context-exhaustion.md]
 ---
 
 # Demonstration 0001: the generalisation demonstration for the E1 boundary
@@ -47,4 +47,4 @@ The contract's `holdout_cases` field is empty. There are no holdout cases for th
 
 ## What the next task owes
 
-The investigation record's falsifier table (flyingrobots/agent-coach#3) names the two paths: carry the tool-result context into the replay, or re-scope against a pattern the E1 level can test. Until one of them produces an accepted verdict, the promotion task stays blocked and this record stands as the evidence that the E1 boundary is real.
+The experiment record's "What the next task owes" section names the two paths: carry the tool-result context into the replay, or re-scope against a pattern the E1 level can test. Until one of them produces an accepted verdict, the promotion task stays blocked and this record stands as the evidence that the E1 boundary is real.
